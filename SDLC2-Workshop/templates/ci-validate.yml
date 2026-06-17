@@ -1,0 +1,80 @@
+parameters:
+  - name: branchCheckScript
+    type: string
+    default: "_"
+
+  - name: secretScanScript
+    type: string
+    default: "_"
+
+  - name: secretScanContainerImage
+    type: string
+    default: "_"
+
+  - name: secretScanContainerOptions
+    type: string
+    default: "_"
+
+  - name: secretScanAnalyse
+    type: string
+    default: "_"
+
+  - name: secretExcludeFiles
+    type: string
+    default: "_"
+
+  - name: commitCheckScript
+    type: string
+    default: "_"
+
+  - name: commitCheckContainerImage
+    type: string
+    default: "_"
+
+  - name: extraEnvVars
+    type: object
+    default: {}
+
+stages:
+  - stage: Validate
+    displayName: CI Validate
+    jobs:
+      - job: BranchNamingCheck
+        displayName: "Branch name validation"
+        steps:
+          - bash: bash ${{ parameters.branchCheckScript }}
+            displayName: "Check branch naming"
+            env:
+              BUILD_SOURCEBRANCH: $(Build.SourceBranch)
+
+
+      - job: SecretScan
+        displayName: "Secret scan"
+        container:
+          image: ${{ parameters.secretScanContainerImage}}
+          options: ${{ parameters.secretScanContainerOptions}}
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+
+          - bash: |
+              export SECRET_SCAN_ANALYSE="${{ parameters.secretScanAnalyse }}"
+              export SECRET_EXCLUDE_FILES="${{ parameters.secretExcludeFiles }}"
+              echo "DEBUG SECRET_SCAN_ANALYSE=[${SECRET_SCAN_ANALYSE:-UNSET}]"
+              echo "DEBUG SECRET_EXCLUDE_FILES=[${SECRET_EXCLUDE_FILES:-UNSET}]"
+              bash ${{ parameters.secretScanScript}}
+
+      - job: CommitMessageCheck
+        displayName: "Commit check"
+        container:
+          image: ${{ parameters.commitCheckContainerImage}}
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 50
+
+          - bash: bash ${{ parameters.commitCheckScript}}
+            displayName: "Check commit"
+            env:
+              BUILD_SOURCEBRANCH: $(Build.SourceBranch)

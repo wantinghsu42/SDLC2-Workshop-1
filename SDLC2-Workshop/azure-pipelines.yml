@@ -1,0 +1,33 @@
+trigger:
+  branches:
+    include:
+      - develop
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+## 引用 CI Validate Template
+    parameters:
+      branchCheckScript: scripts/branch_check.sh
+      secretScanScript: scripts/secret_scan.sh
+      secretScanContainerImage: mcr.microsoft.com/devcontainers/python:3.11
+      secretScanContainerOptions: "--user root"
+      commitCheckScript: scripts/commit_check.sh
+      commitCheckContainerImage: mcr.microsoft.com/devcontainers/python:3.11
+      secretScanAnalyse: /secret_scan_analyse.py
+      secretExcludeFiles: \.lock$,\.min\.js$,\.min\.css$
+
+## 引用 CI Test Template
+    parameters:
+      lintScript: scripts/lint.sh
+      lintContainerImage: python:3.11-slim
+      formatCheckScript: scripts/format_check.sh
+      formatCheckContainerImage: python:3.11-slim
+      unitTestScript: scripts/unit_test.sh
+      unitTestContainerImage: python:3.11-slim
+      extraEnvVars:
+        LINT_MAX_LINE_LENGTH: 120
+        LINT_EXCLUDE_PATHS: .git,__pycache__,.venv,venv,dist,build
+        COVERAGE_THRESHOLD: 70

@@ -1,0 +1,79 @@
+parameters:
+  - name: lintScript
+    type: string
+    default: "_"
+
+  - name: lintContainerImage
+    type: string
+    default: "_"
+
+  - name: formatCheckScript
+    type: string
+    default: "_"
+
+  - name: formatCheckContainerImage
+    type: string
+    default: "_"
+
+  - name: unitTestScript
+    type: string
+    default: "_"
+
+  - name: unitTestContainerImage
+    type: string
+    default: "_"
+
+  - name: extraEnvVars
+    type: object
+    default: {}
+
+stages:
+  - stage: Test
+    displayName: CI Test
+    jobs:
+      - job: Lint
+        displayName: "Lint"
+        continueOnError: true
+        container:
+          image: ${{ parameters.lintContainerImage }}
+        steps:
+          - bash: bash ${{ parameters.lintScript }}
+            displayName: "Run flake8"
+            env:
+              ${{ each var in parameters.extraEnvVars }}:
+                ${{ var.key }}: ${{ var.value }}
+
+      - job: FormatCheck
+        displayName: "Format check"
+        continueOnError: true
+        container:
+          image: ${{ parameters.formatCheckContainerImage }}
+        steps:
+          - bash: bash ${{ parameters.formatCheckScript }}
+            displayName: "Check format"
+
+      - job: UnitTest
+        displayName: "Unit tests + coverage"
+        continueOnError: true
+        container:
+          image: ${{ parameters.unitTestContainerImage }}
+        steps:
+          - bash: bash ${{ parameters.unitTestScript }}
+            displayName: "Run pytest"
+            env:
+              ${{ each var in parameters.extraEnvVars }}:
+                ${{ var.key }}: ${{ var.value }}
+
+          - task: PublishTestResults@2
+            condition: always()
+            displayName: "Publish test results"
+            inputs:
+              testResultsFormat: "JUnit"
+              testResultsFiles: "**/test-results.xml"
+              failTaskOnFailedTests: false
+
+          - task: PublishCodeCoverageResults@2
+            condition: always()
+            displayName: "Publish coverage"
+            inputs:
+              summaryFileLocation: "**/coverage.xml"
